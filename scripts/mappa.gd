@@ -45,14 +45,14 @@ const STRADA := {
 ## Posizioni (0..1) sul tabellone originale 5100x6600.
 ## "c" = centro del gruppo di pezzi, "m" = casella del segnalino Sottomesso/In Rivolta.
 const POS := {
-	"retford": {"c": Vector2(0.545, 0.175), "m": Vector2(0.6235, 0.128)},
-	"blyth": {"c": Vector2(0.385, 0.300), "m": Vector2(0.4706, 0.247)},
-	"tuxford": {"c": Vector2(0.545, 0.432), "m": Vector2(0.6235, 0.378)},
-	"newark": {"c": Vector2(0.735, 0.545), "m": Vector2(0.7330, 0.478)},
-	"mansfield": {"c": Vector2(0.235, 0.600), "m": Vector2(0.2350, 0.519)},
+	"retford": {"c": Vector2(0.545, 0.175), "m": Vector2(0.6157, 0.1298)},
+	"blyth": {"c": Vector2(0.385, 0.300), "m": Vector2(0.4727, 0.2527)},
+	"tuxford": {"c": Vector2(0.545, 0.432), "m": Vector2(0.6202, 0.3839)},
+	"newark": {"c": Vector2(0.735, 0.545), "m": Vector2(0.7333, 0.4808)},
+	"mansfield": {"c": Vector2(0.235, 0.600), "m": Vector2(0.2339, 0.5324)},
 	"nottingham": {"c": Vector2(0.370, 0.574), "m": Vector2(0.370, 0.574)},
-	"bingham": {"c": Vector2(0.475, 0.700), "m": Vector2(0.5820, 0.683)},
-	"remston": {"c": Vector2(0.270, 0.755), "m": Vector2(0.3800, 0.737)},
+	"bingham": {"c": Vector2(0.475, 0.700), "m": Vector2(0.5831, 0.6820)},
+	"remston": {"c": Vector2(0.270, 0.755), "m": Vector2(0.3792, 0.7358)},
 	"shire": {"c": Vector2(0.355, 0.475), "m": Vector2(0.365, 0.436)},
 	"southwell": {"c": Vector2(0.520, 0.600), "m": Vector2(0.5216, 0.5545)},
 	"ollerton": {"c": Vector2(0.490, 0.4485), "m": Vector2(0.490, 0.4485)},

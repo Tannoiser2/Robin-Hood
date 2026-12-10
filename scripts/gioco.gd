@@ -100,9 +100,8 @@ func nuova(seme: int = -1, posa_rh := {}) -> void:
 	s["viagg"]["mazzo"] = _mescola(tv)
 	_log("", "Inizia la partita. Robin Hood dispone la sua banda nelle Foreste e a Remston.")
 	# Robin Hood dispone 4 pezzi (RH + 3) fra Shire Wood, Southwell Forest e Remston.
-	if posa_rh.is_empty():
-		s["attesa"] = {"chi": RH, "tipo": "piazzamento", "testo": "Disponi Robin Hood e tre Allegri Compari fra Shire Wood, Southwell Forest e Remston."}
-	else:
+	s["attesa"] = {"chi": RH, "tipo": "piazzamento", "testo": "Disponi Robin Hood e tre Allegri Compari fra Shire Wood, Southwell Forest e Remston."}
+	if not posa_rh.is_empty():
 		esegui(RH, posa_rh)
 
 func _costruisci_mazzo() -> void:
@@ -251,7 +250,7 @@ func _sposta_favore(n: int, motivo: String = "") -> void:
 	var nf := idx - 6 if idx >= 7 else idx - 7
 	s["favore"] = nf
 	var verso := "Giustizia" if n > 0 else "Ordine"
-	var t := "Favore Reale: %d vers%s %s → %s" % [absi(n), "o" if absi(n) == 1 else "o", verso, favore_testo(nf)]
+	var t := "Favore Reale: %d pass%s verso %s, ora %s" % [absi(n), "o" if absi(n) == 1 else "i", verso, favore_testo(nf)]
 	if motivo != "":
 		t += " (" + motivo + ")"
 	_log("", t)
@@ -938,6 +937,9 @@ func _difesa(p: Dictionary, tv: int) -> int:
 
 func tira(id: String) -> int:
 	var dado: Array = DADO_BIANCO if sub_per_rapina(id) else DADO_VERDE
+	if s.has("dadi") and not s["dadi"].is_empty():
+		s["casuale"] = true
+		return int(s["dadi"].pop_front())
 	return int(dado[_caso(6)])
 
 func _cattura_rapinatori(p: Dictionary) -> void:
@@ -1436,7 +1438,7 @@ func _passo_ispezione(p: Dictionary) -> void:
 			for c in Mappa.COMUNI:
 				if is_riv(c) and sc(c) > 1:
 					var k := _togli_sc(c, sc(c) / 2)
-					_log(SH, "%s: %d Scagnozz%s abbandonano il Comune In Rivolta." % [Mappa.nome(c), k, "o" if k == 1 else "i"])
+					_log(SH, "%s: %d Scagnozz%s abbandon%s il Comune In Rivolta." % [Mappa.nome(c), k, "o" if k == 1 else "i", "a" if k == 1 else "ano"])
 			for c in Mappa.COMUNI:
 				if is_riv(c) and sc(c) > mm(c):
 					_imposta(c, "sub")
@@ -1769,11 +1771,11 @@ func campi_evento(id: int, lato: String) -> Dictionary:
 			c.append({"k": "sp", "tipo": "spazio", "opzioni": o, "testo": "Spazio"})
 			c.append({"k": "n", "tipo": "numero", "min": 1, "max": 2, "testo": "Quanti Allegri Compari"})
 		"27u":
-			var o := _spazi(func(x): return Mappa.is_comune(x) and sc(x) > 0)
+			var o := _spazi(func(x): return Mappa.is_comune(x) and sc(x) > 0 and vicini(x, true).any(func(v): return nascosti(v) > 0))
 			if o.is_empty():
 				return {"impossibile": true}
 			c.append({"k": "sp", "tipo": "spazio", "opzioni": o, "testo": "Comune in cui entra l'Allegro Compare"})
-			c.append({"k": "da", "tipo": "spazio", "opzioni": _spazi(func(x): return nascosti(x) > 0), "testo": "Da quale spazio adiacente"})
+			c.append({"k": "da", "tipo": "spazio", "opzioni": _spazi(func(x): return nascosti(x) > 0 and o.any(func(y): return adiac(x, y, true))), "testo": "Da quale spazio adiacente"})
 		"27s":
 			var tot := 0
 			for x in Mappa.SPAZI:

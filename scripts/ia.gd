@@ -265,7 +265,12 @@ func candidati(g: Gioco, chi: String, prof: int) -> Array:
 				l.append({"opz": "s"})
 			return l
 		"evento":
-			return _cand_evento(g, chi, at["campi"])
+			var l := _cand_evento(g, chi, at["campi"])
+			var buoni := []
+			for c in l:
+				if g.copia().esegui(chi, c) == "":
+					buoni.append(c)
+			return buoni if not buoni.is_empty() else l
 		"ev_scelta":
 			if at.get("pioggia", false):
 				return [{"op": "soldi"}, {"op": "piano"}]

@@ -1,0 +1,43 @@
+@font-face { font-family: 'Uncial'; src: url('../font/UncialAntiqua-Regular.ttf'); }
+@font-face { font-family: 'Alegreya'; src: url('../font/AlegreyaSans-Medium.ttf'); }
+@font-face { font-family: 'AlegreyaB'; src: url('../font/AlegreyaSans-Bold.ttf'); }
+@font-face { font-family: 'AlegreyaSC'; src: url('../font/AlegreyaSC-Bold.ttf'); }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; padding: 0; background: #0d1610; color: #ede3c8; font-family: 'Alegreya', sans-serif; font-size: 18px; }
+#app { max-width: 720px; margin: 0 auto; padding: 8px 10px 40px; }
+h1 { font-family: 'Uncial', serif; color: #c9a24a; font-size: 34px; text-align: center; margin: 10px 0 2px; font-weight: normal; }
+h2 { font-family: 'AlegreyaSC', serif; color: #c9a24a; font-size: 22px; margin: 14px 0 6px; font-weight: normal; }
+.sotto { text-align: center; color: #a6b19a; margin-bottom: 10px; }
+.box { background: #efe3c4; color: #2a1d12; border: 2px solid #b49f72; border-radius: 12px; padding: 12px; margin: 10px 0; }
+.box h2 { color: #8a2a1c; margin-top: 2px; }
+.scuro { background: #142017; color: #ede3c8; border-color: #2c3d2b; }
+.rh { border-color: #3f7d3a; } .sh { border-color: #b9c2c6; }
+.mio { border-color: #f0c95a; box-shadow: 0 0 14px rgba(240,201,90,.45); }
+input { width: 100%; font: inherit; font-size: 22px; padding: 12px; border-radius: 10px; border: 2px solid #b49f72; background: #0b140d; color: #fff; margin: 6px 0; }
+button { width: 100%; min-height: 50px; font-family: 'AlegreyaB', sans-serif; font-size: 18px; color: #2a1d12; background: #efe3c4; border: 2px solid #b49f72;
+  border-radius: 10px; padding: 8px 10px; margin: 4px 0; cursor: pointer; }
+button:active { transform: scale(.98); }
+button.prin { background: #8a2a1c; color: #efe3c4; border-color: #4a140c; }
+button.acceso { background: #1f4a22; color: #efe3c4; border-color: #f0c95a; }
+button:disabled { background: #e0d0a9; color: #9a8768; border-color: #cdbb94; }
+.riga { display: flex; gap: 6px; flex-wrap: wrap; align-items: stretch; }
+.riga > button { flex: 1 1 120px; width: auto; }
+.griglia { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px; }
+.griglia button { margin: 0; }
+.passo { display: flex; gap: 8px; align-items: center; margin: 6px 0; }
+.passo .t { flex: 1 1 auto; }
+.passo button { width: 54px; flex: 0 0 54px; font-size: 24px; margin: 0; }
+.passo .q { width: 40px; text-align: center; font-size: 22px; font-family: 'AlegreyaB'; }
+.dati { display: flex; gap: 6px; flex-wrap: wrap; }
+.dato { background: #0b140d; border-radius: 10px; padding: 5px 8px; flex: 1 1 90px; text-align: center; font-size: 14px; color: #a6b19a; }
+.dato b { display: block; font-size: 22px; color: #fff; }
+.carta { display: block; max-height: 340px; max-width: 80%; margin: 6px auto; border-radius: 12px; }
+.piccolo { font-size: 15px; color: #5f4b35; }
+.scuro .piccolo { color: #a6b19a; }
+.errore { color: #ff8a72; }
+.spazio { font-size: 13px; color: #5f4b35; display: block; font-family: 'Alegreya'; }
+button.acceso .spazio { color: #cfe0c8; }
+#grande { position: fixed; inset: 0; background: rgba(0,0,0,.88); display: flex; align-items: center; justify-content: center; z-index: 5; }
+#grande img { max-width: 94vw; max-height: 92vh; border-radius: 12px; }
+.registro { font-size: 15px; line-height: 1.35; }
+.registro div { margin: 2px 0; }
