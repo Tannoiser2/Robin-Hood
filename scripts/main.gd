@@ -22,6 +22,7 @@ var ultimo_chi := ""
 var _ia_in_corso := false
 var _ultima_carta := 0
 var _nome_ospite := ""
+var _aiuto_remoto := {}
 
 # nodi
 var menu: Control
@@ -457,7 +458,7 @@ func _lato_umano_locale(chi: String) -> bool:
 func _mostra_rh() -> bool:
 	if g == null:
 		return false
-	if g.finita():
+	if g.finita() or tutorial != null:
 		return true
 	if modo == "ospite":
 		return mio_lato == "rh"
@@ -975,6 +976,8 @@ func _p_azione(chi: String, at: Dictionary) -> void:
 	var box: Array = at["box"]
 	if "evento" in box:
 		var ok := g.evento_giocabile(chi)
+		if modo == "ospite" and _aiuto_remoto.has("evento_ok"):
+			ok = bool(_aiuto_remoto["evento_ok"])
 		var tit: String = c.get(lato + "_titolo", "")
 		var b := W.tasto("Evento: %s" % tit if ok else "Evento (nessun effetto per te)", func(): manda({"op": "evento"}), false, Tema.VERDE_SCURO if chi == "rh" else Tema.ARGENTO_INK)
 		b.disabled = not ok
@@ -1764,6 +1767,7 @@ func _evento_rete(e: Dictionary) -> void:
 				lab_rete.text = "Attendo un posto"
 				return
 			mio_lato = mio
+			_aiuto_remoto = d.get("aiuto", {}).get(mio, {})
 			lab_rete.text = "Stanza %s" % rete.codice
 			g.s = d["lati"][mio]
 			umani = d.get("umani", umani)
