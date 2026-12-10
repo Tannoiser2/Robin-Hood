@@ -209,7 +209,7 @@ func _costruisci_schermo() -> void:
 	barra.add_theme_constant_override("separation", 8)
 	bp.add_child(barra)
 	var marchio := VBoxContainer.new()
-	marchio.custom_minimum_size = Vector2(250, 0)
+	marchio.custom_minimum_size = Vector2(205, 0)
 	marchio.add_theme_constant_override("separation", -4)
 	var tt := Tema.etichetta("Robin Hood", 27, Tema.ORO, "titolo")
 	marchio.add_child(tt)
@@ -221,7 +221,7 @@ func _costruisci_schermo() -> void:
 	tile_sh = _tile("sh")
 	barra.add_child(tile_sh)
 	var fav := VBoxContainer.new()
-	fav.custom_minimum_size = Vector2(150, 0)
+	fav.custom_minimum_size = Vector2(118, 0)
 	fav.add_theme_constant_override("separation", -2)
 	var fl := Tema.etichetta("FAVORE REALE", 12, Tema.TEXT_DIM, "sc")
 	fav.add_child(fl)
@@ -346,7 +346,7 @@ func _costruisci_schermo() -> void:
 
 func _tile(chi: String) -> Control:
 	var p := PanelContainer.new()
-	p.custom_minimum_size = Vector2(220, 0)
+	p.custom_minimum_size = Vector2(205, 0)
 	p.add_theme_stylebox_override("panel", Tema.box(Color("142017"), Tema.colore_lato(chi), 2, 6, 8))
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", -3)
@@ -354,7 +354,7 @@ func _tile(chi: String) -> Control:
 	var n := Tema.etichetta("Robin Hood" if chi == "rh" else "Sceriffo", 18, Tema.colore_lato(chi).lightened(0.25), "sc")
 	n.name = "nome"
 	v.add_child(n)
-	var d := Tema.etichetta("", 14, Tema.TEXT)
+	var d := Tema.etichetta("", 13, Tema.TEXT)
 	d.name = "dati"
 	v.add_child(d)
 	return p
@@ -582,7 +582,7 @@ func _aggiorna_tutto() -> void:
 		alla += 1
 		if int(c) >= 30:
 			break
-	lab_ballata.text = "%d di 3 · Ispezione fra %d" % [mini(3, int(s["ballata"])), alla]
+	lab_ballata.text = "%d di 3 · Ispez. fra %d" % [mini(3, int(s["ballata"])), alla]
 	btn_annulla.disabled = annulla_snap.is_empty() or s.get("casuale", true)
 	# carta
 	var id := int(s["carta"])
@@ -625,9 +625,9 @@ func _dati_tile(tile: Control, chi: String) -> void:
 	n.text = ("Robin Hood" if chi == "rh" else "Sceriffo") + " · " + chi_gioca
 	if chi == "rh":
 		var pr := int(s["prigione"]) + (1 if s["rh"]["dove"] == "prigione" else 0)
-		d.text = "%d Scellini · Compari %d · Accamp. %d · Prigione %d" % [int(s["soldi"]["rh"]), int(s["disp"]["mm"]), int(s["disp"]["acc"]), pr]
+		d.text = "%d Scell. · Compari %d · Accamp. %d · Prig. %d" % [int(s["soldi"]["rh"]), int(s["disp"]["mm"]), int(s["disp"]["acc"]), pr]
 	else:
-		d.text = "%d Scellini · Scagnozzi %d · Carri %d" % [int(s["soldi"]["sh"]), int(s["disp"]["sc"]), s["disp"]["carri"].size()]
+		d.text = "%d Scell. · Scagnozzi %d · Carri %d" % [int(s["soldi"]["sh"]), int(s["disp"]["sc"]), s["disp"]["carri"].size()]
 	var st := Tema.box(Color("1d3321") if (tocca and chi == "rh") else (Color("2a3236") if tocca else Color("142017")), Tema.ORO_HI if tocca else Tema.colore_lato(chi), 3 if tocca else 2, 6, 8)
 	(tile as PanelContainer).add_theme_stylebox_override("panel", st)
 

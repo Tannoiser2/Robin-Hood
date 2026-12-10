@@ -18,8 +18,8 @@ var cam: Camera3D
 var mondo: Node3D
 var pezzi: Node3D
 var anelli: Node3D
-var bersaglio := Vector3(0, 0, 0.02)
-var dist := 1.45
+var bersaglio := Vector3(0, 0, 0.07)
+var dist := 2.05
 var yaw := 0.0
 var pitch := 1.05
 var evidenzia: Array = []
@@ -55,20 +55,21 @@ func _ready() -> void:
 	e.background_color = Color("0b120c")
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color("cfc3a6")
-	e.ambient_light_energy = 0.55
+	e.ambient_light_energy = 0.32
 	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	e.tonemap_white = 1.4
+	e.tonemap_white = 2.2
+	e.tonemap_exposure = 0.88
 	env.environment = e
 	mondo.add_child(env)
 	var sole := DirectionalLight3D.new()
-	sole.light_energy = 0.75
+	sole.light_energy = 0.42
 	sole.light_color = Color("fff1d8")
 	sole.rotation_degrees = Vector3(-58, -30, 0)
 	sole.shadow_enabled = true
 	sole.shadow_opacity = 0.55
 	mondo.add_child(sole)
 	var riemp := DirectionalLight3D.new()
-	riemp.light_energy = 0.22
+	riemp.light_energy = 0.12
 	riemp.rotation_degrees = Vector3(-35, 150, 0)
 	mondo.add_child(riemp)
 	cam = Camera3D.new()
@@ -111,7 +112,8 @@ func _costruisci_tavolo() -> void:
 	top.mesh = tm
 	var mtop := StandardMaterial3D.new()
 	mtop.albedo_texture = load("res://assets/img/tabellone.webp")
-	mtop.roughness = 0.92
+	mtop.roughness = 1.0
+	mtop.metallic_specular = 0.08
 	mtop.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	top.material_override = mtop
 	top.position.y = Y0
@@ -122,13 +124,15 @@ func _mat_colore(c: Color, rough := 0.75, metal := 0.0) -> StandardMaterial3D:
 	m.albedo_color = c
 	m.roughness = rough
 	m.metallic = metal
+	m.metallic_specular = 0.25
 	return m
 
 func _mat_tex(nome: String) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_texture = load("res://assets/img/pedine/%s.png" % nome)
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-	m.roughness = 0.8
+	m.roughness = 0.9
+	m.metallic_specular = 0.1
 	return m
 
 func _prepara_mesh() -> void:
@@ -195,8 +199,8 @@ func _pezzo(mesh: String, mat: String, pos: Vector3, scala := 1.0) -> MeshInstan
 	var m := MeshInstance3D.new()
 	m.mesh = _mesh[mesh]
 	m.material_override = _mat[mat]
-	m.position = pos
-	m.scale = Vector3.ONE * scala
+	m.position = Vector3(pos.x, Y0 + (pos.y - Y0) * 1.25, pos.z)
+	m.scale = Vector3.ONE * scala * 1.25
 	pezzi.add_child(m)
 	return m
 
@@ -204,8 +208,8 @@ func _faccia(tex: String, pos: Vector3, lato: float) -> void:
 	var m := MeshInstance3D.new()
 	m.mesh = _mesh["quad"]
 	m.material_override = _mat[tex]
-	m.position = pos
-	m.scale = Vector3(lato, 1, lato)
+	m.position = Vector3(pos.x, Y0 + (pos.y - Y0) * 1.25 + 0.0004, pos.z)
+	m.scale = Vector3(lato, 1, lato) * Vector3(1.25, 1, 1.25)
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	pezzi.add_child(m)
 
@@ -327,8 +331,8 @@ func _aggiorna_cam() -> void:
 	cam.look_at(bersaglio, Vector3.UP)
 
 func vista_iniziale() -> void:
-	bersaglio = Vector3(0, 0, 0.02)
-	dist = 1.45
+	bersaglio = Vector3(0, 0, 0.07)
+	dist = 2.05
 	yaw = 0.0
 	pitch = 1.05
 	_aggiorna_cam()
