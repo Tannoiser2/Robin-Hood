@@ -73,6 +73,8 @@ func _migliore(g: Gioco, chi: String, prof: int) -> Dictionary:
 	var best := {}
 	var bv := -INF
 	var limite := 70 if prof == 0 else 14
+	if livello == 3:
+		limite = 110 if prof == 0 else 22
 	if livello == 1:
 		limite = 10 if prof == 0 else 5
 	if cand.size() > limite:
@@ -89,7 +91,7 @@ func _migliore(g: Gioco, chi: String, prof: int) -> Dictionary:
 func _prova(g: Gioco, chi: String, cmd: Dictionary, prof: int) -> float:
 	var campioni := 1
 	if _casuale(g, cmd):
-		campioni = 3 if prof == 0 and livello >= 2 else 2
+		campioni = (5 if livello == 3 else 3) if prof == 0 and livello >= 2 else 2
 	var somma := 0.0
 	for k in campioni:
 		var c := g.copia()
