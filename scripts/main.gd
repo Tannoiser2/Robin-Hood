@@ -351,11 +351,13 @@ func _tile(chi: String) -> Control:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", -3)
 	p.add_child(v)
-	var n := Tema.etichetta("Robin Hood" if chi == "rh" else "Sceriffo", 18, Tema.colore_lato(chi).lightened(0.25), "sc")
+	var n := Tema.etichetta("Robin Hood" if chi == "rh" else "Sceriffo", 17, Tema.colore_lato(chi).lightened(0.25), "sc")
 	n.name = "nome"
+	n.clip_text = true
 	v.add_child(n)
 	var d := Tema.etichetta("", 13, Tema.TEXT)
 	d.name = "dati"
+	d.clip_text = true
 	v.add_child(d)
 	return p
 
@@ -1596,7 +1598,7 @@ func _avvia_tv(u: Dictionary) -> void:
 	g = Gioco.new()
 	g.nuova()
 	rete.avvia()
-	lab_rete.text = "Apro la stanza..."
+	lab_rete.text = "Apro la stanza"
 	_inizia()
 	if not rete.web:
 		_avviso("Il gioco con i telefoni funziona nella versione web (browser).", Tema.ERR)
@@ -1609,7 +1611,7 @@ func _entra_online(codice: String) -> void:
 	g.nuova(1)
 	umani = {"rh": "remoto", "sh": "remoto"}
 	rete.entra(codice, _nome_ospite)
-	lab_rete.text = "Entro nella stanza %s..." % codice
+	lab_rete.text = "Entro in %s" % codice
 	menu.visible = false
 	schermo.visible = true
 
@@ -1759,9 +1761,10 @@ func _evento_rete(e: Dictionary) -> void:
 				if uid == rete.uid:
 					mio = d["posti"][uid]["lato"]
 			if mio == "":
-				lab_rete.text = "In attesa di un posto..."
+				lab_rete.text = "Attendo un posto"
 				return
 			mio_lato = mio
+			lab_rete.text = "Stanza %s" % rete.codice
 			g.s = d["lati"][mio]
 			umani = d.get("umani", umani)
 			_aggiorna_tutto()
