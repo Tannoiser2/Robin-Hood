@@ -26,13 +26,7 @@ var evidenzia: Array = []
 var scelti: Array = []
 var _mat := {}
 var _mesh := {}
-var _tocchi := {}
-var _d0 := 0.0
-var _a0 := 0.0
-var _dist0 := 1.0
-var _yaw0 := 0.0
-var _m0 := Vector2.ZERO
-var _pitch0 := 0.0
+var tocco := ToccoMappa.new()
 var _trascina := 0
 var _premuto := Vector2.ZERO
 var _mosso := false
@@ -357,37 +351,23 @@ func _uv_da_schermo(p: Vector2) -> Vector2:
 	return Vector2(w.x / L + 0.5, w.z / D + 0.5)
 
 func _gui_input(e: InputEvent) -> void:
-	if e is InputEventScreenTouch:
-		if e.pressed:
-			_tocchi[e.index] = e.position
-			if _tocchi.size() == 1:
-				_premuto = e.position
-				_mosso = false
-		else:
-			_tocchi.erase(e.index)
-		if _tocchi.size() == 2:
-			var p: Array = _tocchi.values()
-			_d0 = p[0].distance_to(p[1])
-			_a0 = (p[1] - p[0]).angle()
-			_dist0 = dist
-			_yaw0 = yaw
-			_m0 = (p[0] + p[1]) / 2.0
-			_pitch0 = pitch
+	if e is InputEventScreenTouch or e is InputEventScreenDrag:
+		# gesti con le dita (modulo comune ToccoMappa): un dito sposta, due dita pizzicano, ruotano
+		# nello stesso verso delle dita e, salendo o scendendo insieme, inclinano la vista;
+		# dopo un gesto a due dita il dito rimasto non sposta la mappa finché non si staccano tutte
+		var g := tocco.evento(e)
+		if g["clic"]:
+			var id := Disposizione.spazio_in(_uv_da_schermo(g["centro"]))
+			if id != "":
+				spazio_toccato.emit(id)
+		dist /= g["zoom"]
+		yaw += g["ruota"]                  # la mappa gira come le dita
+		pitch += g["inclina"] * 0.004      # dita che salgono: vista più radente
+		_sposta(g["sposta"])
 		accept_event()
 		return
-	if e is InputEventScreenDrag:
-		var prima: Vector2 = _tocchi.get(e.index, e.position)
-		_tocchi[e.index] = e.position
-		if _tocchi.size() >= 2:
-			_mosso = true
-			var p: Array = _tocchi.values()
-			var dd: float = p[0].distance_to(p[1])
-			if _d0 > 10:
-				dist = _dist0 * _d0 / maxf(dd, 1.0)
-			yaw = _yaw0 - ((p[1] - p[0]).angle() - _a0)
-			var mid: Vector2 = (p[0] + p[1]) / 2.0
-			pitch = _pitch0 + (mid.y - _m0.y) * 0.004
-			_aggiorna_cam()
+	# il mouse finto generato dal tocco è già gestito qui sopra come tocco
+	if ToccoMappa.mouse_finto(e):
 		accept_event()
 		return
 	if e is InputEventMagnifyGesture:
@@ -413,13 +393,13 @@ func _gui_input(e: InputEvent) -> void:
 			_premuto = e.position
 			_mosso = false
 		else:
-			if _trascina == MOUSE_BUTTON_LEFT and not _mosso and _tocchi.size() <= 1:
+			if _trascina == MOUSE_BUTTON_LEFT and not _mosso:
 				var id := Disposizione.spazio_in(_uv_da_schermo(e.position))
 				if id != "":
 					spazio_toccato.emit(id)
 			_trascina = 0
 		accept_event()
-	elif e is InputEventMouseMotion and _trascina != 0 and _tocchi.size() <= 1:
+	elif e is InputEventMouseMotion and _trascina != 0:
 		if e.position.distance_to(_premuto) > 6:
 			_mosso = true
 		if not _mosso:

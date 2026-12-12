@@ -14,12 +14,10 @@ var frecce: Array = []         ## [{da, a, colore, t}]
 var lampi: Array = []          ## [{sp, t, colore}]
 var zoom := 1.0
 var centro := Vector2(0.5, 0.5)   ## punto del tabellone al centro della vista (uv)
-var _tocchi := {}
+var tocco := ToccoMappa.new()
 var _trascina := false
 var _premuto := Vector2.ZERO
 var _mosso := false
-var _dist0 := 0.0
-var _zoom0 := 1.0
 var _tempo := 0.0
 
 const ASPETTO := 5100.0 / 6600.0
@@ -88,27 +86,24 @@ func zoom_su(p: Vector2, f: float) -> void:
 	queue_redraw()
 
 func _gui_input(e: InputEvent) -> void:
-	if e is InputEventScreenTouch:
-		if e.pressed:
-			_tocchi[e.index] = e.position
-		else:
-			_tocchi.erase(e.index)
-		if _tocchi.size() == 2:
-			var p: Array = _tocchi.values()
-			_dist0 = p[0].distance_to(p[1])
-			_zoom0 = zoom
+	if e is InputEventScreenTouch or e is InputEventScreenDrag:
+		# gesti con le dita (modulo comune ToccoMappa): un dito sposta, due dita pizzicano;
+		# dopo un gesto a due dita il dito rimasto non sposta la mappa finché non si staccano tutte
+		var g := tocco.evento(e)
+		if g["clic"]:
+			var id := Disposizione.spazio_in(schermo_a_uv(g["centro"]))
+			if id != "":
+				spazio_toccato.emit(id)
+		if g["zoom"] != 1.0:
+			zoom_su(g["centro"], g["zoom"])
+		if g["sposta"] != Vector2.ZERO:
+			centro -= g["sposta"] / rett().size
+			_limita()
+			queue_redraw()
 		accept_event()
 		return
-	if e is InputEventScreenDrag:
-		_tocchi[e.index] = e.position
-		if _tocchi.size() >= 2:
-			var p: Array = _tocchi.values()
-			var dd: float = p[0].distance_to(p[1])
-			if _dist0 > 10:
-				var mid: Vector2 = (p[0] + p[1]) / 2.0
-				var f: float = (_zoom0 * dd / _dist0) / zoom
-				zoom_su(mid, f)
-			_mosso = true
+	# il mouse finto generato dal tocco è già gestito qui sopra come tocco
+	if ToccoMappa.mouse_finto(e):
 		accept_event()
 		return
 	if e is InputEventMagnifyGesture:
@@ -134,7 +129,7 @@ func _gui_input(e: InputEvent) -> void:
 				_premuto = e.position
 			else:
 				_trascina = false
-				if not _mosso and e.button_index == MOUSE_BUTTON_LEFT and _tocchi.size() <= 1:
+				if not _mosso and e.button_index == MOUSE_BUTTON_LEFT:
 					var id := Disposizione.spazio_in(schermo_a_uv(e.position))
 					if id != "":
 						spazio_toccato.emit(id)
@@ -142,7 +137,7 @@ func _gui_input(e: InputEvent) -> void:
 	elif e is InputEventMouseMotion and _trascina:
 		if e.position.distance_to(_premuto) > 8:
 			_mosso = true
-		if _mosso and _tocchi.size() <= 1:
+		if _mosso:
 			var r := rett()
 			centro -= e.relative / r.size
 			_limita()
