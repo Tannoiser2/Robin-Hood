@@ -22,6 +22,9 @@ giocatori: Robin Hood e l'Allegra Compagnia contro lo Sceriffo di Nottingham. Fa
   **TV e telefoni** con QR code (sul telefono niente mappa, Robin Hood vede solo lì dove si nasconde),
   **online** con un amico. Salvataggio automatico locale e su Firebase.
 - **Tutorial guidato** passo passo: la prima Ballata del Manuale di Apprendimento, con dadi e Viaggiatori
+- **Tutorial «come si vince»**: la prima Ballata del Manuale, con il perché tattico e la lezione strategica di ogni mossa; se provi una mossa diversa il Maestro la confronta con quella del manuale e puoi proseguire libero contro l'IA
+- **Il Maestro** nelle partite: «Consiglio e perché» propone la mossa con le sue ragioni, commenta le tue mosse confrontandole con la sua, ricorda le scadenze strategiche (Ispezione, soglie dei Disordini); probabilità di successo delle Rapine
+- **Scuola di strategia**: 8 situazioni (4 per Robin Hood, 4 per lo Sceriffo) con tre risposte spiegate e l'esito sul tabellone
   del Manuale; poi si continua contro l'IA.
 - **Regolamento** consultabile in gioco, capitolo per capitolo, con chiarimenti ufficiali e consigli.
 - **Replay** continuo della partita.

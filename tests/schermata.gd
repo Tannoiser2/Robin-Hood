@@ -41,6 +41,28 @@ func _via():
 		"tutorial":
 			m._avvia_tutorial()
 			await _attendi(10)
+		"tutorial_dev":
+			m._avvia_tutorial()
+			await _attendi(10)
+			m.manda({"pos": {"shire": 2, "southwell": 1, "remston": 0}, "rh": "shire"})
+			await _attendi(10)
+		"scuola", "scuola_esito":
+			Scuola.apri(m)
+			await _attendi(10)
+			if scen == "scuola_esito":
+				m.scuola._scegli(m, 1)
+				await _attendi(5)
+				m._ricostruisci()
+		"consiglio":
+			m._nuova({"rh": "locale", "sh": "ia"}, 77)
+			await _attendi(10)
+			m.manda({"pos": {"shire": 1, "southwell": 1, "remston": 1}, "rh": "shire"})
+			await _attendi(10)
+			m.manda({"op": "pd"})
+			await _attendi(5)
+			m.manda({"piano": "recluta", "spazi": ["shire", "remston"], "det": {"shire": "mm", "remston": "mm"}})
+			await create_timer(6).timeout
+			await _attendi(10)
 		"regole":
 			Regolamento.apri(m)
 		"sceriffo":

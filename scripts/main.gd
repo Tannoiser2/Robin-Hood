@@ -17,12 +17,21 @@ var picker := {}
 var storia: Array = []
 var annulla_snap := {}
 var tutorial: Tutorial = null
+var scuola: Scuola = null
 var posti := {}               ## uid -> {nome, lato}
 var ultimo_chi := ""
 var _ia_in_corso := false
 var _ultima_carta := 0
 var _nome_ospite := ""
 var _aiuto_remoto := {}
+var maestro_on := true         ## il Maestro consiglia e commenta nelle partite locali
+var commenta_on := true
+var maestro_box: PanelContainer
+var maestro_v: VBoxContainer
+var _maestro_scheda := 0
+var _maestro_ultimo := {}      ## commento all'ultima mossa del giocatore
+var _maestro_consiglio := {}   ## consiglio chiesto per la decisione in corso
+var _maestro_seq := -1
 
 # nodi
 var menu: Control
@@ -139,10 +148,16 @@ func _menu_principale() -> void:
 	for i in 3:
 		var b := W.interruttore(["Facile", "Normale", "Esperta"][i], ia.livello == i + 1, func(_v): ia.livello = i + 1; _menu_principale())
 		r.add_child(b)
+	var rm := W.riga()
+	m.add_child(rm)
+	rm.add_child(Tema.etichetta("Il Maestro:", 16, Tema.INK))
+	rm.add_child(W.interruttore("Consiglia e spiega", maestro_on, func(_v): maestro_on = true; _menu_principale()))
+	rm.add_child(W.interruttore("Spento", not maestro_on, func(_v): maestro_on = false; _menu_principale()))
 	m.add_child(HSeparator.new())
-	var g3 := W.griglia(3)
+	var g3 := W.griglia(2)
 	m.add_child(g3)
-	g3.add_child(W.tasto("Tutorial guidato", func(): _avvia_tutorial(), true))
+	g3.add_child(W.tasto("Tutorial: come si vince", func(): _avvia_tutorial(), true))
+	g3.add_child(W.tasto("Scuola di strategia", func(): Scuola.apri(self), true))
 	g3.add_child(W.tasto("Regolamento", func(): Regolamento.apri(self)))
 	g3.add_child(W.tasto("Salvataggio online", func(): _menu_salvataggi()))
 	var note := Tema.paragrafo("Versione digitale amatoriale di A Gest of Robin Hood (GMT Games, 2024) di Fred Serval. Grafica e testi originali appartengono ai rispettivi autori. Versione " + VERSIONE + ".", 13, Tema.INK_DIM, 560)
@@ -296,6 +311,16 @@ func _costruisci_schermo() -> void:
 	carta_info = Tema.etichetta("", 14, Tema.TEXT_DIM)
 	carta_info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(carta_info)
+	maestro_box = PanelContainer.new()
+	maestro_box.add_theme_stylebox_override("panel", Tema.box(Color("f7edd2"), Tema.ORO, 2, 8, 9))
+	maestro_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	maestro_box.size_flags_stretch_ratio = 2.2
+	maestro_box.visible = false
+	maestro_box.clip_contents = true
+	col.add_child(maestro_box)
+	maestro_v = VBoxContainer.new()
+	maestro_v.add_theme_constant_override("separation", 5)
+	maestro_box.add_child(maestro_v)
 	var rp := PanelContainer.new()
 	rp.add_theme_stylebox_override("panel", Tema.box(Tema.LOG_BG, Tema.BAR_LINE, 1, 6, 8))
 	rp.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -399,6 +424,7 @@ func _nuova(u: Dictionary, seme := -1) -> void:
 	umani = u.duplicate()
 	modo = "locale"
 	tutorial = null
+	scuola = null
 	g = Gioco.new()
 	g.nuova(seme)
 	_inizia()
@@ -409,6 +435,8 @@ func _inizia() -> void:
 	schermo.visible = true
 	ultimo_chi = ""
 	_ultima_carta = 0
+	_maestro_ultimo = {}
+	_maestro_consiglio = {}
 	_dopo_cambio()
 
 func _riprendi(txt: String) -> void:
@@ -424,6 +452,7 @@ func _riprendi(txt: String) -> void:
 			umani[k] = "ia"
 	modo = "locale"
 	tutorial = null
+	scuola = null
 	_inizia()
 
 func _menu_partita() -> void:
@@ -458,7 +487,7 @@ func _lato_umano_locale(chi: String) -> bool:
 func _mostra_rh() -> bool:
 	if g == null:
 		return false
-	if g.finita() or tutorial != null:
+	if g.finita() or tutorial != null or scuola != null:
 		return true
 	if modo == "ospite":
 		return mio_lato == "rh"
@@ -489,6 +518,8 @@ func _dopo_cambio() -> void:
 
 func _salva() -> void:
 	if g.s.get("fase", "") == "piazzamento":
+		return
+	if scuola:
 		return
 	var t := _testo_salvataggio()
 	if tutorial == null:
@@ -544,12 +575,18 @@ func manda(cmd: Dictionary) -> void:
 		annulla_snap = g.s.duplicate(true)
 		annulla_snap["casuale"] = false
 		g.s["casuale"] = false
+	var commento := {}
+	if _maestro_attivo() and commenta_on:
+		commento = Maestro.commenta(ia, g, chi, cmd)
 	var err := g.esegui(chi, cmd)
 	if err != "":
 		_avviso(err, Tema.ERR)
 		return
 	sel = {}
 	picker = {}
+	if not commento.is_empty():
+		_maestro_ultimo = commento
+		_maestro_scheda = 0
 	_dopo_cambio()
 
 func _annulla() -> void:
@@ -809,6 +846,10 @@ func _testo(t: String, size_ := 16, col := Tema.INK) -> void:
 
 func _costruisci_pannello() -> void:
 	_pulisci()
+	_maestro_aggiorna()
+	if scuola:
+		scuola.pannello(self)
+		return
 	if g.finita():
 		_pannello_fine()
 		return
@@ -1106,7 +1147,17 @@ func _riga_dettaglio(chi: String, pi: String, id: String) -> void:
 				box.add_child(W.interruttore("Partecipa Robin Hood" + (" (si Rivela)" if g.s["rh"]["nasc"] else ""), r["rh"], func(v): r["rh"] = v; _ricostruisci()))
 			var forza := int(r["rivela"]) + (1 if r["rh"] else 0)
 			var dif := g.sc(id) + (2 if r["b"] == "carro" and not carri.is_empty() and carri[int(r["ci"])]["riv"] and carri[int(r["ci"])]["t"] == "tra" else 0)
-			box.add_child(Tema.paragrafo("Forza %d contro %d Scagnozzi%s; dado %s." % [forza, g.sc(id), " + Difesa del bersaglio" if r["b"] != "tesoro" else "", "bianco (-2..+2)" if g.sub_per_rapina(id) else "verde (-1..+3)"], 14, Tema.INK_DIM, 360))
+			var bianco := g.sub_per_rapina(id)
+			var prob := ""
+			if forza <= 0:
+				prob = "Senza pezzi Rivelati la Rapina non si può fare."
+			elif r["b"] == "viaggiatore":
+				prob = "Probabilità di successo: %s contro Difesa 0, %s contro Difesa 1, %s contro Difesa 2 (il Viaggiatore si scopre solo dopo)." % [Analisi.percento(Analisi.prob_rapina(forza, g.sc(id), bianco)), Analisi.percento(Analisi.prob_rapina(forza, g.sc(id) + 1, bianco)), Analisi.percento(Analisi.prob_rapina(forza, g.sc(id) + 2, bianco))]
+			elif r["b"] == "carro" and not carri.is_empty() and not carri[int(r["ci"])]["riv"]:
+				prob = "Probabilità di successo: %s se è un Carro normale, %s se è una Trappola (Difesa 2)." % [Analisi.percento(Analisi.prob_rapina(forza, g.sc(id), bianco)), Analisi.percento(Analisi.prob_rapina(forza, g.sc(id) + 2, bianco))]
+			else:
+				prob = "Probabilità di successo: %s." % Analisi.percento(Analisi.prob_rapina(forza, dif, bianco))
+			box.add_child(Tema.paragrafo("Forza %d contro %d Scagnozzi%s; dado %s. %s" % [forza, g.sc(id), " + Difesa del bersaglio" if r["b"] != "tesoro" else "", "bianco (-2..+2)" if bianco else "verde (-1..+3)", prob], 14, Tema.INK_DIM, 360))
 		"assolda":
 			var t := "+4 Scagnozzi" if id == Mappa.NOTT else ("torna Sottomesso" if g.is_riv(id) else "+2 Scagnozzi")
 			box.add_child(Tema.etichetta(t, 14, Tema.INK_DIM))
@@ -1347,7 +1398,7 @@ func _p_viaggiatore(at: Dictionary) -> void:
 	carta_tex.texture = load("res://assets/img/carte/T%02d.webp" % tv)
 	_testo("Sulla strada per %s passa %s (Difesa %d). Robin Hood ha forza %d contro %d Scagnozzi + %d di Difesa; il dado è %s." % [
 		Mappa.nome(p["sp"]), c["titolo"], int(c["difesa"]), int(p["forza"]), g.sc(p["sp"]), int(c["difesa"]),
-		"bianco (-2..+2)" if g.sub_per_rapina(p["sp"]) else "verde (-1..+3)"])
+		"bianco (-2..+2)" if g.sub_per_rapina(p["sp"]) else "verde (-1..+3)"] + " Probabilità di successo: %s." % Analisi.percento(Analisi.prob_rapina(int(p["forza"]) + int(p.get("bonus", 0)), g.sc(p["sp"]) + int(c["difesa"]), g.sub_per_rapina(p["sp"]))))
 	_aggiungi(W.tasto("%s\n%s" % [c["u_titolo"], c["u_testo"]], func(): manda({"opz": "u"}), false))
 	if c.has("s_testo"):
 		var b := W.tasto("%s\n%s" % [c["s_titolo"], c["s_testo"]], func(): manda({"opz": "s"}), false, Tema.VERDE_SCURO)
@@ -1579,12 +1630,107 @@ func _replay() -> void:
 	_aggiorna_tutto()
 
 # =============================================================================
+# Il Maestro
+# =============================================================================
+
+func _maestro_attivo() -> bool:
+	return maestro_on and tutorial == null and modo == "locale" and not (umani["rh"] == "ia" and umani["sh"] == "ia")
+
+## Riempie il riquadro del Maestro: titolo, schede [[nome, testo]] e tasti [[testo, callable]].
+func _maestro_mostra(titolo: String, schede: Array, tasti: Array = []) -> void:
+	for c in maestro_v.get_children():
+		c.queue_free()
+	if schede.is_empty() and tasti.is_empty():
+		maestro_box.visible = false
+		carta_tex.size_flags_stretch_ratio = 1.35
+		return
+	maestro_box.visible = true
+	carta_tex.size_flags_stretch_ratio = 0.75
+	if schede.size() == 1 and schede[0][0] != titolo:
+		titolo += " · " + schede[0][0]
+	maestro_v.add_child(Tema.etichetta(titolo, 15, Tema.WAX, "sc"))
+	_maestro_scheda = clampi(_maestro_scheda, 0, maxi(0, schede.size() - 1))
+	if schede.size() > 1:
+		var r := HFlowContainer.new()
+		r.add_theme_constant_override("h_separation", 4)
+		r.add_theme_constant_override("v_separation", 4)
+		for i in schede.size():
+			var b := W.interruttore(schede[i][0], i == _maestro_scheda, func(_v): _maestro_scheda = i; _maestro_aggiorna())
+			b.add_theme_font_size_override("font_size", 13)
+			b.custom_minimum_size = Vector2(0, 30)
+			r.add_child(b)
+		maestro_v.add_child(r)
+	if not schede.is_empty():
+		var t: String = schede[_maestro_scheda][1]
+		for par in t.split("\n"):
+			if par.strip_edges() != "":
+				maestro_v.add_child(Tema.paragrafo(par, 14, Tema.INK, 260))
+	if not tasti.is_empty():
+		var r2 := HFlowContainer.new()
+		r2.add_theme_constant_override("h_separation", 4)
+		r2.add_theme_constant_override("v_separation", 4)
+		for tt in tasti:
+			var b2 := W.tasto(tt[0], tt[1])
+			b2.add_theme_font_size_override("font_size", 13)
+			b2.custom_minimum_size = Vector2(0, 32)
+			r2.add_child(b2)
+		maestro_v.add_child(r2)
+
+func _maestro_aggiorna() -> void:
+	if maestro_box == null:
+		return
+	if scuola:
+		scuola.maestro(self)
+		return
+	if tutorial:
+		tutorial.maestro(self)
+		return
+	if not _maestro_attivo() or g == null or g.finita():
+		_maestro_mostra("", [])
+		return
+	var at: Dictionary = g.s["attesa"]
+	var mio := not at.is_empty() and _lato_umano_locale(at["chi"])
+	if int(g.s.get("seq", 0)) != _maestro_seq:
+		_maestro_seq = int(g.s.get("seq", 0))
+		_maestro_consiglio = {}
+	var schede := []
+	if not _maestro_consiglio.is_empty():
+		schede.append(["Consiglio", "Io farei: %s.\n%s" % [_maestro_consiglio["mossa"], "\n".join(_maestro_consiglio["ragioni"])]])
+	if not _maestro_ultimo.is_empty():
+		var titoli := {"ottima": "Ottima mossa", "buona": "Buona mossa", "debole": "Si poteva fare meglio"}
+		var tx := "\n".join(_maestro_ultimo["testo"])
+		if _maestro_ultimo["voto"] == "debole" and not btn_annulla.disabled:
+			tx += "\nPuoi ancora annullare la mossa e provare la mia."
+		schede.append([titoli.get(_maestro_ultimo["voto"], "La tua mossa"), tx])
+	if mio:
+		var pm := Maestro.promemoria(g, at["chi"])
+		if pm != "":
+			schede.append(["Promemoria", pm])
+	var tasti := []
+	if mio and at["tipo"] not in ["rischiera_sh", "rischiera_rh", "piazzamento"]:
+		if _maestro_consiglio.is_empty():
+			tasti.append(["Consiglio e perché", func():
+				_maestro_consiglio = Maestro.consiglio(ia, g, at["chi"])
+				if _maestro_consiglio.is_empty():
+					_avviso("Nessun consiglio per questa decisione.", Tema.TEXT_DIM)
+				_maestro_scheda = 0
+				_maestro_aggiorna()])
+		else:
+			var cmd: Dictionary = _maestro_consiglio["cmd"]
+			tasti.append(["Gioca la mossa consigliata", func(): manda(cmd.duplicate(true))])
+	tasti.append(["Commenti: " + ("sì" if commenta_on else "no"), func(): commenta_on = not commenta_on; _maestro_aggiorna()])
+	if schede.is_empty():
+		schede.append(["Il Maestro", "Chiedimi un consiglio quando vuoi: ti dirò che cosa farei e soprattutto perché. Se lasci attivi i commenti, giudicherò ogni tua mossa confrontandola con la mia."])
+	_maestro_mostra("Il Maestro", schede, tasti)
+
+# =============================================================================
 # Tutorial
 # =============================================================================
 
 func _avvia_tutorial() -> void:
 	umani = {"rh": "locale", "sh": "locale"}
 	modo = "locale"
+	scuola = null
 	tutorial = Tutorial.new()
 	g = tutorial.prepara()
 	_inizia()
@@ -1610,6 +1756,7 @@ func _entra_online(codice: String) -> void:
 	_nome_ospite = rete.chiedi("Il tuo nome:", "Amico")
 	modo = "ospite"
 	tutorial = null
+	scuola = null
 	g = Gioco.new()
 	g.nuova(1)
 	umani = {"rh": "remoto", "sh": "remoto"}
